@@ -1,0 +1,12 @@
+[project]
+name = "wird"
+version = "1.0.0"
+requires-python = ">=3.13"
+dependencies = ["flet>=1.0"]
+
+[tool.flet]
+product = "وِردي"
+org = "com.wird"
+
+[tool.flet.app]
+path = "src"
