@@ -1,0 +1,38 @@
+name: Build APK
+on: workflow_dispatch
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download Quran and font
+        run: |
+          mkdir -p src/assets
+          curl -fL -o src/assets/AmiriQuran.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf
+          python3 - <<'EOF'
+          import json, urllib.request
+          req = urllib.request.Request("https://api.alquran.cloud/v1/quran/quran-uthmani",
+                                       headers={"User-Agent": "Mozilla/5.0"})
+          surahs = json.load(urllib.request.urlopen(req, timeout=90))["data"]["surahs"]
+          data = [{"n": s["name"],
+                   "a": [[a["numberInSurah"], a["text"].lstrip("\ufeff"), a["page"]]
+                         for a in s["ayahs"]]} for s in surahs]
+          assert len(data) == 114 and sum(len(s["a"]) for s in data) == 6236
+          with open("src/quran.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False)
+          EOF
+
+      - name: Build APK
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: apk
+          build-number: ${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.build.outputs.archive-path }}
+          archive: false
+          if-no-files-found: error
